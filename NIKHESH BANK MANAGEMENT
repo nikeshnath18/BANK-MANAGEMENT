@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoBank | Premium Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #060b14;
+    --surface: rgba(255,255,255,0.04);
+    --surface-hover: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.08);
+    --border-bright: rgba(255,255,255,0.18);
+    --accent: #00e5a0;
+    --accent2: #4f8cff;
+    --accent3: #ff6b6b;
+    --text: #f0f4ff;
+    --muted: #7a859a;
+    --card-grad: linear-gradient(135deg, #1a2540 0%, #0d1829 100%);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 15% 10%, rgba(0,229,160,0.07) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 85% 80%, rgba(79,140,255,0.08) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* LAYOUT */
+  .shell { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; }
+
+  /* TOPBAR */
+  .topbar {
+    height: 64px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px; background: rgba(6,11,20,0.7); backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left h1 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+  .topbar-left p { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 1px; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .topbar-btn {
+    width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: var(--muted); transition: all 0.2s; font-size: 14px; position: relative;
+  }
+  .topbar-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .badge {
+    position: absolute; top: -4px; right: -4px; width: 16px; height: 16px;
+    background: var(--accent); border-radius: 50%; font-size: 9px; color: #000;
+    font-weight: 700; display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--bg);
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px; padding: 6px 14px;
+    border: 1px solid rgba(0,229,160,0.3); border-radius: 20px;
+    background: rgba(0,229,160,0.08); font-size: 12px; color: var(--accent);
+  }
+  .pulse { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+  /* CONTENT */
+  .content { padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px 22px; cursor: default;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border-bright); background: var(--surface-hover); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; }
+  .stat-change { font-size: 11px; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+  .up { color: var(--accent); } .down { color: var(--accent3); }
+
+  /* MAIN GRID */
+  .main-grid { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+
+  /* CARD */
+  .atm-card-wrap { perspective: 1000px; }
+  .atm-card {
+    background: linear-gradient(135deg, #1a2f6e 0%, #6f28d0 50%, #a855f7 100%);
+    border-radius: 24px; padding: 28px 30px; height: 196px;
+    position: relative; overflow: hidden; cursor: pointer;
+    transition: transform 0.5s cubic-bezier(0.23,1,0.32,1), box-shadow 0.5s;
+    transform-style: preserve-3d; box-shadow: 0 20px 60px rgba(79,30,180,0.4);
+  }
+  .atm-card:hover { transform: rotateY(8deg) rotateX(4deg) scale(1.02); box-shadow: 0 30px 80px rgba(100,50,200,0.5); }
+  .atm-card::before {
+    content: ''; position: absolute; top: -40%; right: -20%; width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .card-tier { font-size: 13px; font-weight: 600; opacity: .8; font-style: italic; font-family: 'Syne', sans-serif; }
+  .card-number { font-family: 'DM Mono', monospace; font-size: 14px; letter-spacing: .22em; opacity: .7; }
+  .card-bal-label { font-size: 10px; text-transform: uppercase; letter-spacing: .12em; opacity: .7; }
+  .card-bal { font-family: 'Syne', sans-serif; font-size: 30px; font-weight: 800; line-height: 1; }
+  .card-bottom { display: flex; justify-content: space-between; align-items: flex-end; }
+  .card-expiry { font-family: 'DM Mono', monospace; font-size: 12px; opacity: .7; }
+
+  /* GLASS PANEL */
+  .glass-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; overflow: hidden;
+  }
+  .panel-header {
+    padding: 18px 22px 0; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+  }
+  .panel-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .panel-action { font-size: 12px; color: var(--accent); cursor: pointer; font-weight: 600; }
+  .panel-action:hover { text-decoration: underline; }
+
+  /* QUICK ACTIONS */
+  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 0 22px 22px; }
+  .q-btn {
+    background: var(--surface-hover); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px 8px; display: flex; flex-direction: column;
+    align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s;
+    font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .q-btn:hover { background: rgba(0,229,160,0.1); border-color: rgba(0,229,160,0.3); color: var(--accent); }
+  .q-btn i { font-size: 18px; }
+
+  /* TRANSACTIONS */
+  .tx-list { padding: 0 22px 22px; display: flex; flex-direction: column; gap: 6px; }
+  .tx-item {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+    border-radius: 14px; transition: background 0.15s; cursor: default;
+  }
+  .tx-item:hover { background: var(--surface-hover); }
+  .tx-icon {
+    width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-date { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .tx-amount { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; text-align: right; }
+  .tx-cat { font-size: 10px; color: var(--muted); text-align: right; margin-top: 2px; }
+  .credit { color: var(--accent); } .debit { color: var(--accent3); }
+
+  /* FILTER TABS */
+  .filter-tabs { display: flex; gap: 4px; padding: 0 22px; margin-bottom: 14px; }
+  .ftab {
+    padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; color: var(--muted); border: 1px solid transparent;
+  }
+  .ftab.active { background: rgba(0,229,160,0.12); color: var(--accent); border-color: rgba(0,229,160,0.3); }
+  .ftab:hover:not(.active) { background: var(--surface-hover); color: var(--text); }
+
+  /* RIGHT PANEL */
+  .right-panel { display: flex; flex-direction: column; gap: 20px; }
+
+  /* SEND MONEY */
+  .send-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 22px; }
+  .send-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 18px; }
+  .contacts { display: flex; gap: 12px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 4px; }
+  .contact-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .contact-avatar {
+    width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center;
+    justify-content: center; font-size: 13px; font-weight: 700; font-family: 'Syne', sans-serif;
+    border: 2px solid var(--border); transition: border-color 0.2s;
+  }
+  .contact-btn:hover .contact-avatar { border-color: var(--accent); }
+  .contact-btn.selected .contact-avatar { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,160,0.2); }
+  .contact-name { font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .add-contact {
+    width: 44px; height: 44px; border-radius: 14px; border: 2px dashed var(--border);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    color: var(--muted); transition: all 0.2s; flex-shrink: 0;
+  }
+  .add-contact:hover { border-color: var(--accent); color: var(--accent); }
+  .amount-row { display: flex; gap: 10px; align-items: center; }
+  .amt-input {
+    flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 16px; color: var(--text); font-size: 18px;
+    font-family: 'DM Mono', monospace; outline: none; transition: border-color 0.2s;
+    width: 100%;
+  }
+  .amt-input:focus { border-color: var(--accent); }
+  .amt-input::placeholder { color: var(--muted); }
+  .send-btn {
+    width: 100%; margin-top: 12px; padding: 13px; border-radius: 14px; border: none;
+    background: linear-gradient(90deg, var(--accent), #00bfff); color: #000;
+    font-weight: 700; font-size: 14px; cursor: pointer; letter-spacing: .04em;
+    transition: opacity 0.2s, transform 0.15s; font-family: 'Syne', sans-serif;
+  }
+  .send-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .send-btn:active { transform: translateY(0); }
+
+  /* SAVINGS */
+  .savings-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 22px; }
+  .savings-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+  .goal-item { margin-bottom: 16px; }
+  .goal-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .goal-name { font-size: 13px; font-weight: 600; }
+  .goal-pct { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .progress-bar { height: 6px; background: rgba(255,255,255,0.07); border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 10px; transition: width 1s cubic-bezier(0.23,1,0.32,1); }
+
+  /* SPENDING CHART */
+  .chart-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 22px; }
+  .chart-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .chart-sub { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 90px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bar-wrap { width: 100%; display: flex; justify-content: center; align-items: flex-end; height: 70px; }
+  .bar {
+    width: 70%; border-radius: 6px 6px 0 0; transition: height 0.8s cubic-bezier(0.23,1,0.32,1);
+    cursor: pointer; position: relative;
+  }
+  .bar:hover::after {
+    content: attr(data-val);
+    position: absolute; top: -24px; left: 50%; transform: translateX(-50%);
+    background: #1a2540; padding: 2px 8px; border-radius: 6px; font-size: 10px;
+    white-space: nowrap; color: var(--text); font-family: 'DM Mono', monospace;
+    border: 1px solid var(--border); pointer-events: none;
+  }
+  .bar-label { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 1000; display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: #0d1829; border: 1px solid var(--border-bright); border-radius: 24px;
+    padding: 30px; width: 400px; max-width: 90vw;
+    transform: translateY(20px) scale(0.97); transition: transform 0.3s cubic-bezier(0.23,1,0.32,1);
+  }
+  .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+  .modal-input {
+    width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 18px; color: var(--text); font-size: 24px;
+    font-family: 'DM Mono', monospace; outline: none; text-align: center; margin-bottom: 14px;
+    transition: border-color 0.2s;
+  }
+  .modal-input:focus { border-color: var(--accent); }
+  .modal-note {
+    width: 100%; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 16px; color: var(--text); font-size: 13px;
+    font-family: 'Instrument Sans', sans-serif; outline: none; margin-bottom: 18px;
+    resize: none; transition: border-color 0.2s; height: 60px;
+  }
+  .modal-note:focus { border-color: var(--accent2); }
+  .modal-row { display: flex; gap: 10px; }
+  .modal-cancel {
+    flex: 1; padding: 13px; border-radius: 14px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 14px; font-weight: 600;
+    cursor: pointer; font-family: 'Syne', sans-serif; transition: all 0.2s;
+  }
+  .modal-cancel:hover { border-color: var(--border-bright); color: var(--text); }
+  .modal-confirm {
+    flex: 1.5; padding: 13px; border-radius: 14px; border: none;
+    background: linear-gradient(90deg, var(--accent), #00bfff); color: #000;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: 'Syne', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .modal-confirm:hover { opacity: .9; }
+  .modal-type-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px;
+    border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 16px;
+    font-family: 'Syne', sans-serif;
+  }
+  .badge-deposit { background: rgba(0,229,160,0.15); color: var(--accent); }
+  .badge-withdraw { background: rgba(255,107,107,0.15); color: var(--accent3); }
+
+  /* TOAST */
+  .toast-container { position: fixed; top: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; }
+  .toast {
+    background: #1a2540; border: 1px solid var(--border-bright); border-radius: 14px;
+    padding: 14px 18px; display: flex; align-items: center; gap: 12px;
+    font-size: 13px; min-width: 260px; max-width: 340px;
+    animation: toastIn 0.3s cubic-bezier(0.23,1,0.32,1) forwards;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .toast.fade { animation: toastOut 0.3s forwards; }
+  @keyframes toastIn { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
+  @keyframes toastOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(30px)} }
+  .toast-icon { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .toast-success .toast-icon { background: rgba(0,229,160,0.15); color: var(--accent); }
+  .toast-error .toast-icon { background: rgba(255,107,107,0.15); color: var(--accent3); }
+  .toast-info .toast-icon { background: rgba(79,140,255,0.15); color: var(--accent2); }
+  .toast-msg { font-weight: 600; }
+  .toast-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* SECTION LABEL */
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 12px; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .content { padding: 20px 16px; }
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .quick-grid { grid-template-columns: repeat(4,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Good evening, Alex 👋</h1>
+        <p id="topbar-date"></p>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-btn" onclick="showToast('Search','Search transactions...','info')">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span class="nav-tooltip" style="top:44px;left:auto;right:0;left:auto">Search</span>
+        </div>
+        <div class="topbar-btn" onclick="showToast('Notifications','You have 3 unread alerts','info')">
+          <i class="fa-solid fa-bell"></i>
+          <span class="badge">3</span>
+        </div>
+        <div class="status-pill">
+          <div class="pulse"></div>
+          Active
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- STATS -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Balance</div>
+          <div class="stat-value" id="stat-balance">₹0</div>
+          <div class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +8.2% this month</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Monthly Income</div>
+          <div class="stat-value">₹18,500</div>
+          <div class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> +3.1%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Monthly Spend</div>
+          <div class="stat-value" id="stat-spend">₹0</div>
+          <div class="stat-change down"><i class="fa-solid fa-arrow-trend-down"></i> -2.4%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Savings Rate</div>
+          <div class="stat-value" id="stat-saverate">0%</div>
+          <div class="stat-change up"><i class="fa-solid fa-arrow-trend-up"></i> On track</div>
+        </div>
+      </div>
+
+      <!-- MAIN GRID -->
+      <div class="main-grid">
+
+        <!-- LEFT -->
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+          <!-- ATM CARD -->
+          <div class="atm-card-wrap">
+            <div class="atm-card" onclick="flipCard(this)">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:auto">
+                <span class="card-tier">NeoBank Platinum</span>
+                <svg width="44" viewBox="0 0 44 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="16" cy="14" r="14" fill="rgba(255,255,255,0.5)"/>
+                  <circle cx="28" cy="14" r="14" fill="rgba(255,255,255,0.3)"/>
+                </svg>
+              </div>
+              <div style="margin:14px 0 10px">
+                <div class="card-bal-label">Available Balance</div>
+                <div class="card-bal">₹ <span id="card-balance">6,000.00</span></div>
+              </div>
+              <div class="card-bottom">
+                <span class="card-number">**** **** **** 4290</span>
+                <span class="card-expiry">12/28</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- QUICK ACTIONS -->
+          <div class="glass-panel">
+            <div class="panel-header">
+              <div class="panel-title">Quick Actions</div>
+            </div>
+            <div class="quick-grid">
+              <div class="q-btn" onclick="openModal('deposit')"><i class="fa-solid fa-arrow-down-to-line"></i>Deposit</div>
+              <div class="q-btn" onclick="openModal('withdraw')"><i class="fa-solid fa-arrow-up-from-line"></i>Withdraw</div>
+              <div class="q-btn" onclick="openSend()"><i class="fa-solid fa-paper-plane"></i>Send</div>
+              <div class="q-btn" onclick="showToast('Bill Pay','Select a biller to pay','info')"><i class="fa-solid fa-file-invoice-dollar"></i>Pay Bills</div>
+            </div>
+          </div>
+
+          <!-- SPENDING CHART -->
+          <div class="chart-panel">
+            <div class="chart-title">Monthly Spending</div>
+            <div class="chart-sub">Last 7 months overview</div>
+            <div class="bar-chart" id="bar-chart"></div>
+          </div>
+
+          <!-- TRANSACTIONS -->
+          <div class="glass-panel">
+            <div class="panel-header">
+              <div class="panel-title">Transactions</div>
+              <div class="panel-action" onclick="showToast('History','Loading full history...','info')">View all</div>
+            </div>
+            <div class="filter-tabs">
+              <div class="ftab active" onclick="filterTx('all',this)">All</div>
+              <div class="ftab" onclick="filterTx('credit',this)">Credits</div>
+              <div class="ftab" onclick="filterTx('debit',this)">Debits</div>
+            </div>
+            <div class="tx-list" id="tx-list"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="right-panel">
+          <!-- SEND MONEY -->
+          <div class="send-panel">
+            <div class="send-title">Send Money</div>
+            <div class="contacts" id="contacts">
+              <div class="contact-btn" onclick="selectContact(this,'Raj')">
+                <div class="contact-avatar" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">R</div>
+                <span class="contact-name">Raj</span>
+              </div>
+              <div class="contact-btn" onclick="selectContact(this,'Priya')">
+                <div class="contact-avatar" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">P</div>
+                <span class="contact-name">Priya</span>
+              </div>
+              <div class="contact-btn" onclick="selectContact(this,'Karan')">
+                <div class="contact-avatar" style="background:linear-gradient(135deg,#10b981,#3b82f6)">K</div>
+                <span class="contact-name">Karan</span>
+              </div>
+              <div class="contact-btn" onclick="selectContact(this,'Meena')">
+                <div class="contact-avatar" style="background:linear-gradient(135deg,#f97316,#eab308)">M</div>
+                <span class="contact-name">Meena</span>
+              </div>
+              <div class="add-contact" onclick="showToast('Add Contact','Coming soon!','info')"><i class="fa-solid fa-plus"></i></div>
+            </div>
+            <div class="amount-row">
+              <input type="number" class="amt-input" id="send-amount" placeholder="₹ 0.00" />
+            </div>
+            <button class="send-btn" onclick="doSend()">Send Money <i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+
+          <!-- SAVINGS GOALS -->
+          <div class="savings-panel">
+            <div class="savings-title">Savings Goals</div>
+            <div id="goals-list"></div>
+            <div style="font-size:11px;color:var(--accent);cursor:pointer;text-align:right;margin-top:4px" onclick="showToast('Goals','Add new savings goal...','info')">+ Add goal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modal-title">Deposit Funds</div>
+    <div class="modal-sub" id="modal-sub">Add money to your NeoBank account</div>
+    <span class="modal-type-badge" id="modal-badge"></span>
+    <input type="number" class="modal-input" id="modal-amount" placeholder="₹ 0.00">
+    <textarea class="modal-note" id="modal-note" placeholder="Add a note (optional)..."></textarea>
+    <div class="modal-row">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-confirm" id="modal-confirm-btn" onclick="confirmModal()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+let balance = parseFloat(localStorage.getItem('nb_balance')) || 6000;
+let totalSpend = parseFloat(localStorage.getItem('nb_spend')) || 4200;
+let transactions = JSON.parse(localStorage.getItem('nb_tx') || 'null') || [
+  {id:1,name:'Salary Deposit',date:'Today, 10:30 AM',amount:18500,type:'credit',cat:'Income'},
+  {id:2,name:'Netflix',date:'Today, 9:00 AM',amount:649,type:'debit',cat:'Entertainment'},
+  {id:3,name:'Swiggy',date:'Yesterday, 8:15 PM',amount:320,type:'debit',cat:'Food'},
+  {id:4,name:'Amazon Pay',date:'Yesterday, 3:00 PM',amount:1200,type:'debit',cat:'Shopping'},
+  {id:5,name:'Priya Kumar',date:'Mar 26, 11:00 AM',amount:500,type:'credit',cat:'Transfer'},
+  {id:6,name:'Electricity Bill',date:'Mar 25, 6:00 PM',amount:850,type:'debit',cat:'Utilities'},
+];
+let currentFilter = 'all';
+let currentModal = null;
+let selectedContact = null;
+
+const goals = [
+  {name:'Emergency Fund',current:38000,target:50000,color:'#00e5a0'},
+  {name:'Vacation ✈️',current:12000,target:30000,color:'#4f8cff'},
+  {name:'New Laptop 💻',current:28000,target:40000,color:'#a855f7'},
+];
+
+const barData = [
+  {m:'Sep',val:3200},{m:'Oct',val:5100},{m:'Nov',val:4400},{m:'Dec',val:7200},
+  {m:'Jan',val:5800},{m:'Feb',val:6100},{m:'Mar',val:totalSpend},
+];
+
+// ─── INIT ─────────────────────────────────────────────────────
+function init() {
+  // date
+  const d = new Date();
+  document.getElementById('topbar-date').textContent =
+    d.toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  // greet
+  const h = d.getHours();
+  const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  document.querySelector('.topbar-left h1').textContent = `${greet}, Alex 👋`;
+
+  updateStats();
+  renderTransactions();
+  renderGoals();
+  renderBarChart();
+}
+
+function updateStats() {
+  document.getElementById('card-balance').textContent = fmt(balance);
+  document.getElementById('stat-balance').textContent = '₹' + fmtShort(balance);
+  document.getElementById('stat-spend').textContent = '₹' + fmtShort(totalSpend);
+  const rate = Math.round(((18500 - totalSpend) / 18500) * 100);
+  document.getElementById('stat-saverate').textContent = Math.max(0,rate) + '%';
+  localStorage.setItem('nb_balance', balance);
+  localStorage.setItem('nb_spend', totalSpend);
+}
+
+function fmt(n) { return n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtShort(n) {
+  if (n >= 100000) return (n/100000).toFixed(1) + 'L';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'K';
+  return n.toFixed(0);
+}
+
+// ─── TRANSACTIONS ─────────────────────────────────────────────
+const txIcons = {
+  'Income': {icon:'fa-arrow-down',bg:'rgba(0,229,160,0.12)',color:'#00e5a0'},
+  'Food': {icon:'fa-utensils',bg:'rgba(249,115,22,0.12)',color:'#f97316'},
+  'Entertainment': {icon:'fa-play',bg:'rgba(168,85,247,0.12)',color:'#a855f7'},
+  'Shopping': {icon:'fa-bag-shopping',bg:'rgba(79,140,255,0.12)',color:'#4f8cff'},
+  'Transfer': {icon:'fa-paper-plane',bg:'rgba(236,72,153,0.12)',color:'#ec4899'},
+  'Utilities': {icon:'fa-bolt',bg:'rgba(234,179,8,0.12)',color:'#eab308'},
+  'Other': {icon:'fa-circle-dot',bg:'rgba(255,255,255,0.08)',color:'#7a859a'},
+};
+
+function renderTransactions() {
+  const list = document.getElementById('tx-list');
+  const filtered = currentFilter === 'all' ? transactions :
+    transactions.filter(t => t.type === currentFilter);
+  list.innerHTML = filtered.length ? filtered.map(t => {
+    const ic = txIcons[t.cat] || txIcons['Other'];
+    return `<div class="tx-item">
+      <div class="tx-icon" style="background:${ic.bg};color:${ic.color}">
+        <i class="fa-solid ${ic.icon}"></i>
+      </div>
+      <div class="tx-info">
+        <div class="tx-name">${t.name}</div>
+        <div class="tx-date">${t.date}</div>
+      </div>
+      <div>
+        <div class="tx-amount ${t.type === 'credit' ? 'credit' : 'debit'}">
+          ${t.type === 'credit' ? '+' : '-'} ₹${t.amount.toLocaleString('en-IN')}
+        </div>
+        <div class="tx-cat">${t.cat}</div>
+      </div>
+    </div>`;
+  }).join('') : `<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0">No transactions found</div>`;
+  localStorage.setItem('nb_tx', JSON.stringify(transactions));
+}
+
+function filterTx(type, el) {
+  currentFilter = type;
+  document.querySelectorAll('.ftab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderTransactions();
+}
+
+function addTx(name, amount, type, cat) {
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  transactions.unshift({id: Date.now(), name, date:`Today, ${time}`, amount, type, cat});
+  renderTransactions();
+}
+
+// ─── MODAL ────────────────────────────────────────────────────
+function openModal(type) {
+  currentModal = type;
+  const isDeposit = type === 'deposit';
+  document.getElementById('modal-title').textContent = isDeposit ? 'Deposit Funds' : 'Withdraw Funds';
+  document.getElementById('modal-sub').textContent = isDeposit ? 'Add money to your NeoBank account' : 'Withdraw from your account';
+  const badge = document.getElementById('modal-badge');
+  badge.className = 'modal-type-badge ' + (isDeposit ? 'badge-deposit' : 'badge-withdraw');
+  badge.innerHTML = isDeposit ? '<i class="fa-solid fa-arrow-down"></i> Deposit' : '<i class="fa-solid fa-arrow-up"></i> Withdraw';
+  document.getElementById('modal-amount').value = '';
+  document.getElementById('modal-note').value = '';
+  document.getElementById('modal').classList.add('open');
+  setTimeout(() => document.getElementById('modal-amount').focus(), 300);
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal')) {
+    document.getElementById('modal').classList.remove('open');
+  }
+}
+
+function confirmModal() {
+  const amt = parseFloat(document.getElementById('modal-amount').value);
+  const note = document.getElementById('modal-note').value.trim();
+  if (!amt || amt <= 0) { showToast('Invalid Amount','Please enter a valid amount','error'); return; }
+
+  if (currentModal === 'withdraw') {
+    if (amt > balance) { showToast('Insufficient Funds','Balance too low for this withdrawal','error'); return; }
+    balance -= amt;
+    totalSpend += amt;
+    addTx(note || 'Withdrawal', amt, 'debit', 'Other');
+    showToast('Withdrawal Successful', `₹${amt.toLocaleString('en-IN')} withdrawn`, 'success');
+  } else {
+    balance += amt;
+    addTx(note || 'Deposit', amt, 'credit', 'Income');
+    showToast('Deposit Successful', `₹${amt.toLocaleString('en-IN')} added`, 'success');
+  }
+  updateStats();
+  closeModal();
+}
+
+// ─── SEND MONEY ───────────────────────────────────────────────
+function selectContact(el, name) {
+  document.querySelectorAll('.contact-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedContact = name;
+  document.getElementById('send-amount').focus();
+}
+
+function openSend() {
+  document.getElementById('send-amount').focus();
+  showToast('Send Money', 'Select a contact and enter amount', 'info');
+}
+
+function doSend() {
+  const amt = parseFloat(document.getElementById('send-amount').value);
+  if (!selectedContact) { showToast('No Recipient','Please select a contact first','error'); return; }
+  if (!amt || amt <= 0) { showToast('Invalid Amount','Please enter a valid amount','error'); return; }
+  if (amt > balance) { showToast('Insufficient Funds','Balance too low','error'); return; }
+  balance -= amt;
+  totalSpend += amt;
+  addTx(`Sent to ${selectedContact}`, amt, 'debit', 'Transfer');
+  updateStats();
+  document.getElementById('send-amount').value = '';
+  document.querySelectorAll('.contact-btn').forEach(b => b.classList.remove('selected'));
+  selectedContact = null;
+  showToast('Money Sent!', `₹${amt.toLocaleString('en-IN')} sent to ${selectedContact || 'contact'}`, 'success');
+}
+
+// ─── GOALS ────────────────────────────────────────────────────
+function renderGoals() {
+  const el = document.getElementById('goals-list');
+  el.innerHTML = goals.map(g => {
+    const pct = Math.round((g.current/g.target)*100);
+    return `<div class="goal-item">
+      <div class="goal-row">
+        <span class="goal-name">${g.name}</span>
+        <span class="goal-pct">${pct}% · ₹${fmtShort(g.current)}/₹${fmtShort(g.target)}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:0%;background:${g.color}" data-pct="${pct}"></div>
+      </div>
+    </div>`;
+  }).join('');
+  setTimeout(() => {
+    document.querySelectorAll('.progress-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 100);
+}
+
+// ─── BAR CHART ────────────────────────────────────────────────
+function renderBarChart() {
+  const max = Math.max(...barData.map(d => d.val));
+  const chart = document.getElementById('bar-chart');
+  chart.innerHTML = barData.map((d,i) => {
+    const pct = (d.val / max) * 100;
+    const isLast = i === barData.length - 1;
+    const color = isLast ? 'linear-gradient(180deg,var(--accent),#00bfff)' : 'rgba(255,255,255,0.12)';
+    return `<div class="bar-col">
+      <div class="bar-wrap">
+        <div class="bar" style="height:0%;background:${color}" data-pct="${pct}" data-val="₹${fmtShort(d.val)}"></div>
+      </div>
+      <span class="bar-label">${d.m}</span>
+    </div>`;
+  }).join('');
+  setTimeout(() => {
+    document.querySelectorAll('.bar').forEach(b => {
+      b.style.height = b.dataset.pct + '%';
+    });
+  }, 100);
+}
+
+// ─── CARD FLIP ────────────────────────────────────────────────
+let flipped = false;
+function flipCard(el) {
+  flipped = !flipped;
+  el.style.transform = flipped ? 'rotateY(180deg)' : '';
+}
+
+// ─── TOAST ────────────────────────────────────────────────────
+function showToast(msg, sub, type='success') {
+  const container = document.getElementById('toasts');
+  const icons = {success:'fa-circle-check',error:'fa-circle-xmark',info:'fa-circle-info'};
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<div class="toast-icon"><i class="fa-solid ${icons[type]||icons.info}"></i></div>
+    <div><div class="toast-msg">${msg}</div><div class="toast-sub">${sub}</div></div>`;
+  container.appendChild(el);
+  setTimeout(() => { el.classList.add('fade'); setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+// ─── KEYBOARD ─────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && document.getElementById('modal').classList.contains('open')) confirmModal();
+});
+
+init();
+</script>
+</body>
+</html>
